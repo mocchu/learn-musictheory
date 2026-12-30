@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<title>音楽理論を学ぼう</title>
+<h1>Cメジャーコード（ド・ミ・ソ）</h1>
+<button id="play">鳴らす</button>
+<script>
+document.getElementById('play').onclick = () => {
+  const ctx = new AudioContext();
+  [261.63, 329.63, 392.00].forEach(freq => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.15;
+    osc.frequency.value = freq;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 1.5);
+  });
+};
+</script>
