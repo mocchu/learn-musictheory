@@ -7,30 +7,97 @@ fieldset{border:1px solid #e4ddf7;background:#fff;border-radius:8px;margin:12px 
 label{display:block}button{font:inherit;background:#ffe8ee;border:0;border-radius:8px;padding:8px 20px;cursor:pointer}</style></head><body>
 <nav><a href="index.html">学習ページ</a><a href="videos.html">動画で学ぶ</a><a href="test.html">理解度チェック</a></nav>
 <h1>理解度チェックテスト</h1>
+<p>分野 <select id="cat"></select> 問題数 <select id="num"><option>10</option><option>20</option><option value="99">すべて</option></select> <button id="new">問題を作る</button></p>
 <form id="f"></form><button id="go">採点する</button><p id="score" aria-live="polite"></p>
 <script>
-// [問題, 選択肢（最初が正解）, 解説]
-const Q=[
-['「ソ」を英語の音名で表すと？','G A F','C=ド から数えて5番目がGです。'],
-['EとFの間隔は？','半音 全音 1オクターブ','間に黒鍵がありません。'],
-['全音符が4拍のとき、8分音符は？','半拍 1拍 2拍','全音符の8分の1の長さです。'],
-['CからEの音程は？','長3度 短3度 完全4度','半音4つの3度です。'],
-['長音階の並びは？','全全半全全全半 全半全全半全全 半全全全半全全','3–4音目と7–8音目が半音です。'],
-['Cメジャーと同じ調号を持つ短調は？','Aマイナー Cマイナー Eマイナー','短3度下の平行調です。'],
-['Cマイナーの構成音は？','C・E♭・G C・E・G C・E♭・G♭','第3音が半音下がります。'],
-['G7の構成音は？','G・B・D・F G・B・D・F# G・B♭・D・F','根音から短7度上がFです。'],
-['キーCのドミナントは？','G F Am','5番目の音の和音です。'],
-['三部形式は？','A–B–A A–B A–B–A–C–A','最初の部分が戻ります。']
-];
-const order=Q.map(q=>q[1].split(' ').map(t=>[t,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]));
-document.getElementById('f').innerHTML=Q.map((q,i)=>`<fieldset><legend>問${i+1}</legend>${q[0]}${order[i].map(c=>`<label><input type="radio" name="q${i}" value="${c}"> ${c}</label>`).join('')}<p id="a${i}"></p></fieldset>`).join('');
-document.getElementById('go').onclick=()=>{
+const DATA=`# 音名・リズム
+「ソ」の英語音名は？|G|A|F|C=ド から5番目です。
+「ラ」の英語音名は？|A|B|G|Aはラです。
+EとFの間隔は？|半音|全音|1オクターブ|間に黒鍵がありません。
+CとDの間隔は？|全音|半音|短3度|半音2つ分です。
+C#と同じ高さの音は？|D♭|B|C♭|異名同音といいます。
+全音符が4拍のとき2分音符は？|2拍|1拍|3拍|全音符の半分です。
+全音符が4拍のとき8分音符は？|半拍|1拍|2拍|全音符の8分の1です。
+付点4分音符の長さは？（4分音符=1拍）|1.5拍|1拍|2拍|付点で1.5倍になります。
+3/4拍子の1小節は？|4分音符3つ|8分音符3つ|4分音符4つ|下の数字が音符の種類です。
+♩=60の1拍の長さは？|1秒|0.5秒|2秒|1分間に60拍です。
+# 音程
+CからEは？|長3度|短3度|完全4度|半音4つの3度です。
+AからCは？|短3度|長3度|長2度|半音3つです。
+CからGは？|完全5度|完全4度|短6度|半音7つです。
+CからFは？|完全4度|増4度|完全5度|半音5つです。
+CからBは？|長7度|短7度|長6度|半音11個です。
+EからFは？|短2度|長2度|完全1度|半音1つです。
+CからF#は？|増4度|完全4度|短5度|完全4度より半音広い音程です。
+長3度を転回すると？|短6度|長6度|短3度|足して9、長短が入れ替わります。
+完全4度を転回すると？|完全5度|完全4度|増5度|完全は完全のままです。
+オクターブの半音の数は？|12|8|7|1オクターブは12半音です。
+# 音階・調
+長音階の並びは？|全全半全全全半|全半全全半全全|半全全全半全全|3–4音目と7–8音目が半音です。
+自然短音階の並びは？|全半全全半全全|全全半全全全半|全半全全全全半|2–3音目と5–6音目が半音です。
+和声短音階で半音上げる音は？|第7音|第3音|第5音|主音へ向かう導音を作ります。
+Cメジャーの平行調は？|Aマイナー|Cマイナー|Eマイナー|短3度下です。
+Cメジャーの同主調は？|Cマイナー|Aマイナー|Gメジャー|主音が同じ調です。
+Gメジャーの調号は？|#1つ|♭1つ|#2つ|F#が付きます。
+Fメジャーの調号は？|♭1つ|#1つ|♭2つ|B♭が付きます。
+Dメジャーの調号は？|#2つ|#3つ|#1つ|F#とC#です。
+#が最初に付く音は？|F|C|B|F C G D A E Bの順です。
+♭が最初に付く音は？|B|E|F|B E A D G C Fの順です。
+# コード
+Cメジャーの構成音は？|C・E・G|C・E♭・G|C・F・G|根音・長3度・完全5度です。
+Cマイナーの構成音は？|C・E♭・G|C・E・G|C・E♭・G♭|第3音が半音下がります。
+Amの構成音は？|A・C・E|A・C#・E|A・D・E|短三和音です。
+Gの構成音は？|G・B・D|G・B♭・D|G・C・D|長三和音です。
+Cdimの構成音は？|C・E♭・G♭|C・E・G#|C・E♭・G|短3度を2回重ねます。
+Caugの構成音は？|C・E・G#|C・E♭・G♭|C・E・G|長3度を2回重ねます。
+Csus4の構成音は？|C・F・G|C・D・G|C・E・F|3度の代わりに4度を使います。
+G7の構成音は？|G・B・D・F|G・B・D・F#|G・B♭・D・F|短7度はFです。
+CM7の構成音は？|C・E・G・B|C・E・G・B♭|C・E♭・G・B♭|長7度はBです。
+C/Eの一番低い音は？|E|C|G|分数コードの右側が低音です。
+# 進行・機能
+キーCのトニックは？|C|G|F|1番目の和音です。
+キーCのドミナントは？|G|F|Am|5番目の和音です。
+キーCのサブドミナントは？|F|G|Em|4番目の和音です。
+キーCのVImは？|Am|Em|Dm|6番目の音はAです。
+キーGのVは？|D|C|E|Gから5番目はDです。
+V→Iの終止は？|完全終止|変終止|偽終止|強い解決感があります。
+IV→Iの終止は？|変終止|半終止|完全終止|アーメン終止とも呼びます。
+V→VImの終止は？|偽終止|半終止|変終止|予想を裏切る進行です。
+王道進行は？|IV–V–IIIm–VIm|I–IV–V–I|IIm–V–I|J-POPでよく使われます。
+Am（キーC）へ向かうセカンダリードミナントは？|E7|D7|A7|Aの5度上はEです。
+# 旋法・楽式など
+長音階と同じ旋法は？|アイオニアン|ドリアン|リディアン|最も基本の旋法です。
+自然短音階と同じ旋法は？|エオリアン|フリジアン|ロクリアン|ラから始まる並びです。
+白鍵でDから始める旋法は？|ドリアン|フリジアン|ミクソリディアン|2番目の旋法です。
+第4音が半音高い長音階系の旋法は？|リディアン|ミクソリディアン|ドリアン|浮遊感があります。
+第7音が半音低い長音階系の旋法は？|ミクソリディアン|リディアン|アイオニアン|ロックでよく使われます。
+隣の音へ行って戻る非和声音は？|刺繍音|経過音|掛留音|ミ→ファ→ミのような動きです。
+2つの和音の音を順につなぐ非和声音は？|経過音|倚音|刺繍音|ド→レ→ミのレです。
+前の和音の音を残して後で解決するのは？|掛留音|経過音|刺繍音|引き延ばして緊張を作ります。
+三部形式は？|A–B–A|A–B|A–B–A–C–A|最初の部分が戻ります。
+ソナタ形式で主題を発展させる部分は？|展開部|提示部|再現部|提示部の次に来ます。`;
+let cat,all=[],Q=[];
+DATA.split('\n').forEach(l=>{
+  if(l[0]=='#'){cat=l.slice(2);return}
+  const [q,a,b,c,e]=l.split('|');all.push({cat,q,a,opts:[a,b,c],e});
+});
+const $=id=>document.getElementById(id);
+const shuffle=x=>x.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);
+['すべて',...new Set(all.map(x=>x.cat))].forEach(c=>$('cat').add(new Option(c)));
+function make(){
+  Q=shuffle(all.filter(x=>$('cat').value=='すべて'||x.cat==$('cat').value)).slice(0,+$('num').value);
+  $('score').textContent='';
+  $('f').innerHTML=Q.map((x,i)=>`<fieldset><legend>問${i+1}</legend>${x.q}${shuffle([...x.opts]).map(c=>`<label><input type="radio" name="q${i}" value="${c}"> ${c}</label>`).join('')}<p id="a${i}"></p></fieldset>`).join('');
+}
+$('new').onclick=make;
+$('go').onclick=()=>{
   let n=0;
-  Q.forEach((q,i)=>{
-    const right=q[1].split(' ')[0],ok=document.querySelector(`[name=q${i}]:checked`)?.value===right;
+  Q.forEach((x,i)=>{
+    const ok=document.querySelector(`[name=q${i}]:checked`)?.value===x.a;
     if(ok)n++;
-    document.getElementById('a'+i).textContent=(ok?'⭕ 正解。':'❌ 正解は「'+right+'」。')+q[2];
+    $('a'+i).textContent=(ok?'⭕ 正解。':'❌ 正解は「'+x.a+'」。')+x.e;
   });
-  document.getElementById('score').textContent=`${Q.length}問中${n}問正解！`+(n>=8?' よくできました。':' 学習ページで復習してみましょう。');
+  $('score').textContent=`${Q.length}問中${n}問正解！`+(n>=Q.length*.8?' よくできました。':' 学習ページで復習してみましょう。');
 };
+make();
 </script></body></html>
