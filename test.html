@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>理解度チェックテスト</title>
+<style>body{margin:0 auto;max-width:760px;padding:16px;background:#fbfaff;color:#3d3a55;font-family:"Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.8}
+nav a{display:inline-block;background:#e4f4ff;color:#3d3a55;border-radius:8px;padding:4px 12px;margin:3px}
+video{width:100%;border:1px solid #e4ddf7;border-radius:8px}
+fieldset{border:1px solid #e4ddf7;background:#fff;border-radius:8px;margin:12px 0}
+label{display:block}button{font:inherit;background:#ffe8ee;border:0;border-radius:8px;padding:8px 20px;cursor:pointer}</style></head><body>
+<nav><a href="index.html">学習ページ</a><a href="videos.html">動画で学ぶ</a><a href="test.html">理解度チェック</a></nav>
+<h1>理解度チェックテスト</h1>
+<form id="f"></form><button id="go">採点する</button><p id="score" aria-live="polite"></p>
+<script>
+// [問題, 選択肢（最初が正解）, 解説]
+const Q=[
+['「ソ」を英語の音名で表すと？','G A F','C=ド から数えて5番目がGです。'],
+['EとFの間隔は？','半音 全音 1オクターブ','間に黒鍵がありません。'],
+['全音符が4拍のとき、8分音符は？','半拍 1拍 2拍','全音符の8分の1の長さです。'],
+['CからEの音程は？','長3度 短3度 完全4度','半音4つの3度です。'],
+['長音階の並びは？','全全半全全全半 全半全全半全全 半全全全半全全','3–4音目と7–8音目が半音です。'],
+['Cメジャーと同じ調号を持つ短調は？','Aマイナー Cマイナー Eマイナー','短3度下の平行調です。'],
+['Cマイナーの構成音は？','C・E♭・G C・E・G C・E♭・G♭','第3音が半音下がります。'],
+['G7の構成音は？','G・B・D・F G・B・D・F# G・B♭・D・F','根音から短7度上がFです。'],
+['キーCのドミナントは？','G F Am','5番目の音の和音です。'],
+['三部形式は？','A–B–A A–B A–B–A–C–A','最初の部分が戻ります。']
+];
+const order=Q.map(q=>q[1].split(' ').map(t=>[t,Math.random()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]));
+document.getElementById('f').innerHTML=Q.map((q,i)=>`<fieldset><legend>問${i+1}</legend>${q[0]}${order[i].map(c=>`<label><input type="radio" name="q${i}" value="${c}"> ${c}</label>`).join('')}<p id="a${i}"></p></fieldset>`).join('');
+document.getElementById('go').onclick=()=>{
+  let n=0;
+  Q.forEach((q,i)=>{
+    const right=q[1].split(' ')[0],ok=document.querySelector(`[name=q${i}]:checked`)?.value===right;
+    if(ok)n++;
+    document.getElementById('a'+i).textContent=(ok?'⭕ 正解。':'❌ 正解は「'+right+'」。')+q[2];
+  });
+  document.getElementById('score').textContent=`${Q.length}問中${n}問正解！`+(n>=8?' よくできました。':' 学習ページで復習してみましょう。');
+};
+</script></body></html>
