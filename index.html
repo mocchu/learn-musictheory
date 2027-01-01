@@ -1,19 +1,103 @@
 <!DOCTYPE html>
+<html lang="ja">
+<head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>音楽理論を学ぼう</title>
-<h1>Cメジャーコード（ド・ミ・ソ）</h1>
-<button id="play">鳴らす</button>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5fa;--fg:#17203a;--card:#fff;--ac:#3346b8;--line:#c9d0e3}
+@media(prefers-color-scheme:dark){:root{--bg:#121829;--fg:#e8ecf8;--card:#1c2440;--ac:#9dacff;--line:#37426a}}
+body{margin:0 auto;max-width:760px;padding:16px;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.8}
+h2{font-size:1.15rem;margin:0}
+button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 12px;margin:3px;cursor:pointer}
+#kb{display:flex;position:relative;height:130px;margin:8px 0}
+#kb div{flex:1;background:#fff;border:1px solid #555;cursor:pointer}
+#kb div.b{position:absolute;width:4.4%;height:62%;background:#222;z-index:1}
+#kb div.on{background:#f2a93b}
+#top{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer}
+table{border-collapse:collapse;width:100%}
+td{border-bottom:1px solid var(--line);padding:2px 6px}
+</style>
+</head>
+<body>
+<h1>音楽理論を学ぼう</h1>
+<div id="top">
+  基準の音 <select id="root"></select> <span id="now">下の章のボタンを押すと音が鳴ります</span>
+  <div id="kb"></div>
+</div>
+<main id="main"></main>
+<details open><summary><h2 style="display:inline">音程クイズ</h2></summary>
+  <button id="ask">問題を聞く</button>
+  <div id="choices"></div>
+  <p id="result" aria-live="polite"></p>
+</details>
 <script>
-document.getElementById('play').onclick = () => {
-  const ctx = new AudioContext();
-  [261.63, 329.63, 392.00].forEach(freq => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.15;
-    osc.frequency.value = freq;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 1.5);
-  });
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const IV=['完全1度','短2度','長2度','短3度','長3度','完全4度','増4度','完全5度','短6度','長6度','短7度','長7度','完全8度'];
+// [章名, 解説, 再生ボタン[名前, 半音の数, 'c'なら同時に鳴らす]]
+const L=[
+['1. 音名と半音','ドレミファソラシは英語で C D E F G A B。隣の鍵盤までが半音、半音2つで全音です。# は半音上げ、♭ は半音下げ。EとF、BとCの間は半音です。',[['半音階',[0,1,2,3,4,5,6,7,8,9,10,11,12]]]],
+['2. 音符・休符・拍子','全音符を4拍とすると、2分音符は2拍、4分音符は1拍、8分音符は半拍です。休符も同じ長さの分け方をします。付点は長さを1.5倍にします。4/4拍子は「4分音符が1小節に4つ」、3/4は3つ、6/8は8分音符6つ（3つずつの2拍）です。',[]],
+['3. 音程','2つの音の距離です。下の音も数えて「度」で表し、長・短・完全・増・減を付けます。上下を入れ替える（転回）と、足して9になり、長と短が入れ替わります。',IV.map((n,i)=>[n,[0,i],i==0?'c':''])],
+['4. 音階','長音階は「全全半全全全半」。自然短音階は「全半全全半全全」。和声短音階は第7音を半音上げ、旋律短音階は上りで第6・7音を上げます。',[['長音階',[0,2,4,5,7,9,11,12]],['自然短音階',[0,2,3,5,7,8,10,12]],['和声短音階',[0,2,3,5,7,8,11,12]],['旋律短音階（上り）',[0,2,3,5,7,9,11,12]],['長ペンタトニック',[0,2,4,7,9,12]],['ブルーススケール',[0,3,5,6,7,10,12]]]],
+['5. 調号と五度圏','完全5度ずつ上がると C→G→D→A→E→B→F# と # が1つずつ増えます。5度下がると C→F→B♭→E♭→A♭→D♭→G♭ と ♭ が増えます。長調の短3度下が、同じ調号を持つ平行調です（CとAm）。',[['五度圏を聞く',[0,7,2,9,4,11,6,1,8,3,10,5,0]]]],
+['6. 三和音','根音の上に3度を2回重ねた和音です。長三和音は明るく、短三和音は暗く聞こえます。根音以外を一番下にした形を転回形と呼びます。',[['メジャー',[0,4,7],'c'],['マイナー',[0,3,7],'c'],['ディミニッシュ',[0,3,6],'c'],['オーグメント',[0,4,8],'c'],['sus4',[0,5,7],'c'],['第1転回形',[4,7,12],'c']]],
+['7. 七の和音とテンション','三和音に7度を足すと四和音になります。さらに上の9度・11度・13度をテンションと呼びます。',[['M7',[0,4,7,11],'c'],['7',[0,4,7,10],'c'],['m7',[0,3,7,10],'c'],['m7♭5',[0,3,6,10],'c'],['dim7',[0,3,6,9],'c'],['add9',[0,4,7,14],'c']]],
+['8. ダイアトニックコードと機能','長音階の音だけで作る和音は I、IIm、IIIm、IV、V、VIm、VIIdim の7つ。I・IIIm・VIm は安定（トニック）、IIm・IV は展開（サブドミナント）、V・VIIdim は解決したがる音（ドミナント）です。',[['I',[0,4,7],'c'],['IIm',[2,5,9],'c'],['IIIm',[4,7,11],'c'],['IV',[5,9,12],'c'],['V',[7,11,14],'c'],['VIm',[9,12,16],'c'],['VIIdim',[11,14,17],'c']]],
+['9. コード進行と終止','V→I は完全終止で「終わった」感じ、IV→I は変終止、Vで止まると半終止、V→VIm は偽終止です。',[['I–IV–V–I',[[0,4,7],[5,9,12],[7,11,14],[0,4,7]]],['王道進行 IV–V–IIIm–VIm',[[5,9,12],[7,11,14],[4,7,11],[9,12,16]]],['IIm–V–I',[[2,5,9],[7,11,14],[0,4,7]]],['カノン進行',[[0,4,7],[7,11,14],[9,12,16],[4,7,11],[5,9,12],[0,4,7],[5,9,12],[7,11,14]]]]],
+['10. 教会旋法（モード）','長音階を始める音を変えると7つの旋法ができます。アイオニアンは長音階、エオリアンは自然短音階と同じです。',[['ドリアン',[0,2,3,5,7,9,10,12]],['フリジアン',[0,1,3,5,7,8,10,12]],['リディアン',[0,2,4,6,7,9,11,12]],['ミクソリディアン',[0,2,4,5,7,9,10,12]],['ロクリアン',[0,1,3,5,6,8,10,12]]]],
+['11. 非和声音','和音に含まれないメロディの音です。経過音（間をつなぐ）、刺繍音（隣へ行って戻る）、掛留音（前の音を残して後で解決）、倚音（強拍でぶつけて解決）などがあります。',[['経過音',[0,2,4]],['刺繍音',[4,5,4]]]],
+['12. 借用和音・セカンダリードミナント・転調','同主短調から和音を借りると（IVmや♭VII）色が変わります。ある和音の5度上の7thを直前に置くのがセカンダリードミナントです。曲の途中で中心の音を変えることを転調と呼びます。',[['IV–IVm–I',[[5,9,12],[5,8,12],[0,4,7]]],['III7–VIm',[[4,8,11,14],[9,12,16]]]]],
+['13. 楽式','二部形式はA–B、三部形式はA–B–A。ロンド形式はA–B–A–C–Aのように主題が繰り返し戻ります。ソナタ形式は提示部・展開部・再現部からできています。ポップスはAメロ・Bメロ・サビが基本形です。',[]]
+];
+const $=id=>document.getElementById(id);
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+N.forEach((n,i)=>el('option',n,$('root')).value=i);
+const keys=[];let white=0;
+for(let i=0;i<24;i++){
+  const k=el('div','',$('kb'));k.title=N[i%12];
+  if(N[i%12].includes('#')){k.className='b';k.style.left=(white*100/14-2.2)+'%'}else white++;
+  k.onclick=()=>play([i-+$('root').value]);
+  keys.push(k);
+}
+let ctx,timers=[];
+function tone(n){
+  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+  o.type='triangle';o.frequency.value=261.63*2**(n/12);
+  g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+1);
+  o.connect(g).connect(ctx.destination);o.start();o.stop(t+1);
+}
+// steps: 順番に鳴らすもの。配列なら和音
+function play(steps,show=true){
+  ctx=ctx||new AudioContext();ctx.resume();
+  timers.forEach(clearTimeout);
+  const gap=Array.isArray(steps[0])?800:350;
+  timers=steps.map((s,i)=>setTimeout(()=>{
+    const notes=[].concat(s).map(n=>n+ +$('root').value);
+    notes.forEach(tone);
+    keys.forEach(k=>k.classList.remove('on'));
+    if(show){notes.forEach(n=>keys[n%24]?.classList.add('on'));$('now').textContent=notes.map(n=>N[n%12]).join(' ')}
+  },i*gap));
+}
+L.forEach(([title,text,buttons],i)=>{
+  const d=el('details','',$('main'));d.open=i==0;
+  el('h2',title,el('summary','',d)).style.display='inline';
+  el('p',text,d);
+  buttons.forEach(([name,notes,c])=>el('button',name,d).onclick=()=>play(c?[notes]:notes));
+});
+let answer=null;
+$('ask').onclick=()=>{
+  if(answer===null)answer=1+Math.floor(Math.random()*12);
+  $('result').textContent='';keys.forEach(k=>k.classList.remove('on'));$('now').textContent='？';
+  play([0,answer],false);
 };
+IV.slice(1).forEach((n,i)=>el('button',n,$('choices')).onclick=()=>{
+  if(answer===null){$('result').textContent='先に「問題を聞く」を押してください';return}
+  if(i+1==answer){$('result').textContent='正解！ '+n+'です';answer=null}
+  else $('result').textContent='ちがいます。もう一度聞いてみましょう';
+});
 </script>
+</body>
+</html>
