@@ -5,20 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>音楽理論を学ぼう</title>
 <style>
-:root{color-scheme:light dark;--bg:#f3f5fa;--fg:#17203a;--card:#fff;--ac:#3346b8;--line:#c9d0e3}
-@media(prefers-color-scheme:dark){:root{--bg:#121829;--fg:#e8ecf8;--card:#1c2440;--ac:#9dacff;--line:#37426a}}
+:root{color-scheme:light;--bg:#fbfaff;--fg:#3d3a55;--card:#fff;--ac:#8c7ae6;--line:#e4ddf7}
 body{margin:0 auto;max-width:760px;padding:16px;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.8}
 h2{font-size:1.15rem;margin:0}
 button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 12px;margin:3px;cursor:pointer}
 #kb{display:flex;position:relative;height:130px;margin:8px 0}
 #kb div{flex:1;background:#fff;border:1px solid #555;cursor:pointer}
-#kb div.b{position:absolute;width:4.4%;height:62%;background:#222;z-index:1}
-#kb div.on{background:#f2a93b}
+#kb div.b{position:absolute;width:4.4%;height:62%;background:#5b5675;z-index:1}
+#kb div.on{background:#ffb7c5}
 #top{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2;border-bottom:1px solid var(--line)}
 details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
 summary{cursor:pointer}
 table{border-collapse:collapse;width:100%}
 td{border-bottom:1px solid var(--line);padding:2px 6px}
+details:nth-of-type(3n+1)>summary{background:#ffe8ee}
+details:nth-of-type(3n+2)>summary{background:#e4f4ff}
+details:nth-of-type(3n)>summary{background:#e6f8ec}
+summary{margin:-10px -14px;padding:8px 14px;border-radius:8px}
+details[open]>summary{margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:6px 0}
+.row b{min-width:6em;font-size:.85rem}
+.row span{border-radius:6px;padding:2px 4px;text-align:center;font-size:.85rem;min-width:1.8em}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
+svg{display:block;max-width:320px;margin:auto;fill:#3d3a55;font-size:13px;text-anchor:middle}
 </style>
 </head>
 <body>
@@ -51,6 +60,32 @@ const L=[
 ['11. 非和声音','和音に含まれないメロディの音です。経過音（間をつなぐ）、刺繍音（隣へ行って戻る）、掛留音（前の音を残して後で解決）、倚音（強拍でぶつけて解決）などがあります。',[['経過音',[0,2,4]],['刺繍音',[4,5,4]]]],
 ['12. 借用和音・セカンダリードミナント・転調','同主短調から和音を借りると（IVmや♭VII）色が変わります。ある和音の5度上の7thを直前に置くのがセカンダリードミナントです。曲の途中で中心の音を変えることを転調と呼びます。',[['IV–IVm–I',[[5,9,12],[5,8,12],[0,4,7]]],['III7–VIm',[[4,8,11,14],[9,12,16]]]]],
 ['13. 楽式','二部形式はA–B、三部形式はA–B–A。ロンド形式はA–B–A–C–Aのように主題が繰り返し戻ります。ソナタ形式は提示部・展開部・再現部からできています。ポップスはAメロ・Bメロ・サビが基本形です。',[]]
+];
+
+const C=['#ffd6de','#ffe8c2','#fff6b8','#d8f3d0','#cfeaff','#e3dbff'];
+// 図: [行の名前, 箱の文字, 箱の幅(省略可)]
+const row=(name,cells,w)=>'<div class="row"><b>'+name+'</b>'+cells.split(' ').map((c,i)=>'<span style="background:'+C[i%6]+(w?';flex:0 0 calc('+w+'% - 11px)':'')+'">'+c+'</span>').join('')+'</div>';
+let circle='<svg viewBox="0 0 300 300" role="img" aria-label="五度圏">';
+'C Am,G Em,D Bm,A F#m,E C#m,B G#m,F# D#m,D♭ B♭m,A♭ Fm,E♭ Cm,B♭ Gm,F Dm'.split(',').forEach((k,i)=>{
+  const x=150+118*Math.sin(i*Math.PI/6),y=150-118*Math.cos(i*Math.PI/6),[M,m]=k.split(' ');
+  circle+=`<circle cx="${x}" cy="${y}" r="27" fill="${C[i%6]}"/><text x="${x}" y="${y-2}">${M}</text><text x="${x}" y="${y+14}">${m}</text>`;
+});
+circle+='<text x="150" y="145">右回りで#が増える</text><text x="150" y="168">左回りで♭が増える</text></svg>';
+// 章番号ごとの [やさしい説明, 図, 動画ID]
+const X=[
+['ピアノの白い鍵盤がCDEFGAB、黒い鍵盤が#や♭です。C#とD♭は同じ鍵盤で、これを異名同音といいます。12個の音を過ぎると、1オクターブ上の同じ名前の音に戻ります。',row('白鍵','C=ド D=レ E=ミ F=ファ G=ソ A=ラ B=シ'),'u0oasiGK-6s'],
+['音符は「長さ」を表します。ケーキを半分、さらに半分と切るイメージです。テンポ「♩=60」は1分間に4分音符が60回、つまり1拍が1秒です。',row('全音符','4拍',100)+row('2分音符','2拍 2拍',50)+row('4分音符','1 1 1 1',25)+row('8分音符','半 半 半 半 半 半 半 半',12.5),''],
+['例：C→E は C・D・E と3つ数えるので「3度」。間が半音4つなら長3度、3つなら短3度です。まずは明るい長3度と、少し切ない短3度を聞き比べましょう。',row('半音の数','0 1 2 3 4 5 6 7 8 9 10 11 12')+row('Cから','C C# D D# E F F# G G# A A# B C'),'vac2-IKUTfc'],
+['音階は「どの間隔で音を並べるか」の型です。型が同じなら、どの音から始めても同じ雰囲気になります。上の「基準の音」を変えて確かめてください。',row('長音階','C 全 D 全 E 半 F 全 G 全 A 全 B 半 C')+row('短音階','A 全 B 半 C 全 D 全 E 半 F 全 G 全 A'),''],
+['調号は、曲の最初にまとめて書く#や♭です。#は F C G D A E B の順、♭はその逆順に増えます。図の上側が長調、下側が短調です。',circle,''],
+['根音（土台）、第3音（明るいか暗いかを決める）、第5音（支え）の3つでできています。',row('メジャー','根音 長3度(+4) 短3度(+3)')+row('マイナー','根音 短3度(+3) 長3度(+4)')+row('例','C=ド・ミ・ソ Cm=ド・ミ♭・ソ'),'HVOLNBXgddY'],
+['コード名は「根音＋種類」です。7は短7度、M7は長7度を足した印です。M7はおしゃれ、7は次へ進みたい響きになります。',row('CM7','C E G B')+row('C7','C E G B♭')+row('Cm7','C E♭ G B♭'),'4QwmipCcQvI'],
+['物語にたとえると、トニックは「家」、サブドミナントは「お出かけ」、ドミナントは「そろそろ帰りたい」です。',row('流れ','家(C) → お出かけ(F) → 帰りたい(G) → 家(C)'),'gcRZVgtmDeI'],
+['コード進行は和音の並び順です。ローマ数字で覚えると、どのキーにも移せます。',row('キーC','C F G C')+row('キーG','G C D G'),'_UWRJonfhSg'],
+['白鍵だけを使い、始める音を変えると確かめられます。下は明るい順です。',row('明→暗','リディアン アイオニアン ミクソリディアン ドリアン エオリアン フリジアン ロクリアン'),''],
+['メロディが和音の音だけだと単調になります。外れた音を一瞬入れて戻すと、動きや切なさが生まれます。',row('経過音','ド レ ミ')+row('刺繍音','ミ ファ ミ'),''],
+['キーCの中に、少しだけ外の音を混ぜる方法です。A7→Dm や E7→Am のように使います。',row('借用','F Fm C')+row('二次ドミナント','C E7 Am'),''],
+['A・Bは曲のまとまりに付ける記号です。同じ記号は同じ（似た）メロディです。',row('二部形式','A B')+row('三部形式','A B A')+row('ロンド','A B A C A')+row('ソナタ','提示部 展開部 再現部'),'']
 ];
 const $=id=>document.getElementById(id);
 const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
@@ -85,7 +120,11 @@ L.forEach(([title,text,buttons],i)=>{
   const d=el('details','',$('main'));d.open=i==0;
   el('h2',title,el('summary','',d)).style.display='inline';
   el('p',text,d);
+  const [easy,fig,video]=X[i];
+  el('p','💡 '+easy,d);
+  d.insertAdjacentHTML('beforeend',fig);
   buttons.forEach(([name,notes,c])=>el('button',name,d).onclick=()=>play(c?[notes]:notes));
+  if(video)d.insertAdjacentHTML('beforeend',`<p>🎬 解説動画（<a href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener">YouTubeで開く</a>）</p><iframe loading="lazy" allowfullscreen title="解説動画" src="https://www.youtube.com/embed/${video}"></iframe>`);
 });
 let answer=null;
 $('ask').onclick=()=>{
